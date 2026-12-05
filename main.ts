@@ -18,7 +18,7 @@
 // crash is what a relief bounce is made of. The call commits to one
 // direction, one level ($50,000) and one timeframe (by Monday 7 Dec),
 // so it can be checked against the market afterwards.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -49,7 +49,14 @@ function main(): void {
   }
   const dir = outputDir();
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "entry.txt"), CALL + "\n", "utf8");
+  const target = join(dir, "entry.txt");
+  writeFileSync(target, CALL + "\n", "utf8");
+  // Read the file back and verify what actually landed on disk, so a
+  // write that silently changed the text can never slip through.
+  const written = readFileSync(target, "utf8");
+  if (written !== CALL + "\n") {
+    throw new Error("entry.txt round-trip mismatch");
+  }
   console.log(`wrote entry.txt (${chars} characters)`);
 }
 
